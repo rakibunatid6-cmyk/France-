@@ -20,27 +20,33 @@
             padding: 30px;
             border-radius: 12px;
             box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-            max-width: 600px;
             width: 100%;
+            max-width: 500px;
+            box-sizing: border-box;
         }
         h2 {
-            color: #1877f2;
             text-align: center;
-            margin-bottom: 25px;
+            color: #1877f2;
+            margin-top: 0;
         }
         label {
             font-weight: bold;
             display: block;
             margin-top: 15px;
             margin-bottom: 5px;
+            color: #333;
         }
-        input, textarea, select {
+        textarea, input[type="text"] {
             width: 100%;
             padding: 10px;
-            margin-bottom: 15px;
             border: 1px solid #ccc;
             border-radius: 6px;
             box-sizing: border-box;
+            font-size: 14px;
+        }
+        textarea {
+            height: 150px;
+            resize: vertical;
         }
         button {
             width: 100%;
@@ -52,7 +58,8 @@
             font-weight: bold;
             border-radius: 6px;
             cursor: pointer;
-            transition: background-color 0.2s;
+            margin-top: 20px;
+            transition: background 0.3s;
         }
         button:hover {
             background-color: #166fe5;
@@ -60,11 +67,11 @@
         .result-box {
             margin-top: 25px;
             padding: 20px;
-            background-color: #e7f3ff;
             border-left: 5px solid #1877f2;
+            background-color: #e7f3ff;
             border-radius: 6px;
-            display: none;
             text-align: center;
+            display: none;
         }
         .winner-name {
             font-size: 24px;
@@ -77,73 +84,80 @@
 <body>
 
 <div class="container">
-    <h2>🏆 কমেন্ট থেকে বিজয়ী নির্বাচন করুন</h2>
+    <h2>🎉 ফেসবুক গিভঅ্যাওয়ে উইনার সিলেক্টর</h2>
     
-    <label for="comments">ফেসবুক কমেন্টগুলো এখানে পেস্ট করুন (কমেন্টার নাম এবং কমেন্টসহ):</label>
-    <textarea id="comments" rows="8" placeholder="উদাহরণস্বরূপ:&#10;Abir: স্পেন&#10;Rahul: ফ্রান্স&#10;Sujon: স্পেন"></textarea>
+    <label for="comments">ফেসবুক কমেন্টগুলো এখানে পেস্ট করুন:</label>
+    <textarea id="comments" placeholder="সব কমেন্ট কপি করে এখানে পেস্ট করুন..."></textarea>
     
-    <label for="correctAnswer">সঠিক উত্তরটি লিখুন:</label>
-    <input type="text" id="correctAnswer" placeholder="যেমন: স্পেন">
+    <label for="correctAnswer">সঠিক উত্তরটি লিখুন (যেমন: Argentina বা England):</label>
+    <input type="text" id="correctAnswer" placeholder="যেমন: Argentina">
     
-    <button onclick="pickWinner()">১০০০ টাকা বিজয়ী নির্বাচন করুন 🎉</button>
+    <button onclick="selectWinner()">১০০০ টাকা বিজয়ী নির্বাচন করুন  🎉</button>
     
-    <div class="result-box" id="resultBox">
+    <div id="resultBox" class="result-box">
         <h3>🎉 অভিনন্দন! আজকের বিজয়ী:</h3>
-        <div class="winner-name" id="winnerDisplay">--</div>
-        <p>সঠিক উত্তর দিয়েছিলেন: <strong id="answerDisplay">--</strong></p>
-        <p><strong>বিকাশ ১০০০ টাকা সেন্ড মানি করুন! 💸</strong></p>
+        <div id="winnerName" class="winner-name"></div>
+        <p>সঠিক উত্তর দিয়েছিলেন: <strong id="userAnswer"></strong></p>
+        <p>বিকাশ ১০০০ টাকা সেন্ড মানি করুন! 💸</p>
     </div>
 </div>
 
 <script>
-function pickWinner() {
-    const rawComments = document.getElementById('comments').value;
-    const correctAnswer = document.getElementById('correctAnswer').value.trim().toLowerCase();
-    const resultBox = document.getElementById('resultBox');
-    const winnerDisplay = document.getElementById('winnerDisplay');
-    const answerDisplay = document.getElementById('answerDisplay');
-
-    if (!rawComments || !correctAnswer) {
-        alert("দয়া করে কমেন্টের তালিকা এবং সঠিক উত্তরটি প্রদান করুন!");
+function selectWinner() {
+    const rawText = document.getElementById('comments').value;
+    const correctAnswerInput = document.getElementById('correctAnswer').value.trim().toLowerCase();
+    
+    if (!rawText || !correctAnswerInput) {
+        alert("দয়া করে কমেন্ট এবং সঠিক উত্তর দুটিই ইনপুট দিন!");
         return;
     }
 
-    // কমেন্টগুলো লাইন বাই লাইন আলাদা করা
-    const lines = rawComments.split('\n');
-    let validParticipants = [];
-    let uniqueUsers = new Set();
-
-    lines.forEach(line => {
-        if (line.includes(':')) {
-            const parts = line.split(':');
-            const username = parts[0].trim();
-            const commentText = parts.slice(1).join(':').trim().toLowerCase();
-
-            // ডুপ্লিকেট কমেন্টার ফিল্টার করা এবং সঠিক উত্তরের সাথে মেলানো
-            if (!uniqueUsers.has(username) && commentText.includes(correctAnswer)) {
-                uniqueUsers.add(username);
-                validParticipants.push({ name: username, comment: commentText });
+    const lines = rawText.split('\n').map(line => line.trim()).filter(line => line.length > 0);
+    const participants = [];
+    
+    let currentName = "";
+    
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const lineLower = line.toLowerCase();
+        
+        // ফেসবুকের অপ্রয়োজনীয় লেখা বাদ দেওয়ার ফিল্টার
+        if (line === "Reply" || line === "Like" || line.match(/^\d+[mdh]/) || line.includes("Share") || line === "•" || line === ".") {
+            continue;
+        }
+        
+        // যদি লাইনে সঠিক উত্তরটি (ইংরেজি বা বাংলায়) থাকে এবং আমাদের কাছে কমেন্টার এর নাম সেভ থাকে
+        if (currentName && lineLower.includes(correctAnswerInput)) {
+            participants.push({
+                name: currentName,
+                answer: line
+            });
+            currentName = ""; // নাম রিসেট যাতে ডুপ্লিকেট না হয়
+        } else {
+            // ফেসবুক ফিল্টারিং: টিম বা টেক্সট বাদে লাইনটিকে নাম হিসেবে ধরে নেওয়া হচ্ছে
+            if (line.length > 2 && 
+                !lineLower.includes("argentina") && 
+                !lineLower.includes("england") && 
+                !lineLower.includes("আর্জেন্টিনা") && 
+                !lineLower.includes("ইংল্যান্ড")) {
+                currentName = line;
             }
         }
-    });
+    }
 
-    if (validParticipants.length === 0) {
-        alert("সঠিক উত্তরদাতার কোনো কমেন্ট পাওয়া যায়নি!");
-        resultBox.style.display = 'none';
+    if (participants.length === 0) {
+        alert("এই সঠিক উত্তরটি দেওয়া কোনো বৈধ কমেন্টার খুঁজে পাওয়া যায়নি। বানানের মিল চেক করুন (যেমন: Argentina নাকি আর্জেন্টিনা লিখেছেন)!");
         return;
     }
 
-    // র্যান্ডমলি ১ জনকে বিজয়ী নির্বাচন
-    const randomIndex = Math.floor(Math.random() * validParticipants.length);
-    const winner = validParticipants[randomIndex];
+    // র‍্যান্ডম উইনার নির্বাচন
+    const randomIndex = Math.floor(Math.random() * participants.length);
+    const winner = participants[randomIndex];
 
     // রেজাল্ট দেখানো
-    winnerDisplay.innerText = winner.name;
-    answerDisplay.innerText = document.getElementById('correctAnswer').value;
-    resultBox.style.display = 'block';
-    
-    // কনফেক্টি এফেক্ট বা স্ক্রল
-    resultBox.scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('winnerName').innerText = winner.name;
+    document.getElementById('userAnswer').innerText = winner.answer;
+    document.getElementById('resultBox').style.display = 'block';
 }
 </script>
 
